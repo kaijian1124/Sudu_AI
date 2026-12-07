@@ -1,62 +1,63 @@
-# Product Catalog — starter kit
+# Product Catalog Research Agent
 
-This repo gives you the data layer for the pre-task. You build the agent on top
-of it.
+A terminal assistant for a 63-product catalog. It finds products, presents ambiguous matches,
+shows specifications and maintains a per-session shortlist. The original data and service are in
+`data/products.json` and `catalog/service.py`.
 
-**The task itself is on the brief you were sent.** This README covers only what
-is in the box.
+## Setup and run
 
-```
-data/products.json     63 products, 10 categories
-catalog/service.py     the catalog backend your agent calls
-eval/queries.json      20 query -> expected product pairs, for section 5
-```
+Tested with Python 3.14.5. In PowerShell from the repository root:
 
-## The catalog service
-
-```python
-from catalog import CatalogService, ProductNotFound
-
-svc = CatalogService()
-
-svc.search("hex bolt")                        # ranked rows
-svc.search("cable", category="Cables & Wiring", limit=5, offset=0)
-await svc.search_async("cable")               # same, for async callers
-svc.get_product("P-0001")                     # one row, raises ProductNotFound
-svc.list_categories()                         # every category in the data
-svc.all_products()                            # the whole catalog
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-`search()` ranks on name, code and description with simple keyword overlap.
-That is all it does. The hybrid scoring, confidence thresholds and
-disambiguation the task asks for are yours to build on top — do not expect this
-layer to do them for you.
+Create a local, ignored `.env` in the repository root with `OPENAI_API_KEY=your_key`.
+Optionally add `OPENAI_MODEL=gpt-6-luna`. Existing environment variables take precedence.
+The default model is `gpt-6-luna`, with Chat Completions reasoning effort set to `none`.
 
-## Product schema
+```powershell
+.\.venv\Scripts\python.exe -m cli
+```
 
-| field | notes |
-|---|---|
-| `id` | string, stable, the primary key |
-| `code` | the SKU as entered by the merchandising team |
-| `name` | the display name |
-| `category` | free text |
-| `description` | free text, length varies a lot |
-| `price` | number, or `null` |
-| `currency` | ISO code |
-| `uom` | unit of measure — `PCS`, `MTR`, `BOX`, `SET`, `ROL`, `PRS` |
-| `stock` | number, or `null` |
+Try “Find a PG16 cable gland,” then “The brass one,” “Add three,” “Add two more,” and
+“Show my shortlist.” Enter `/exit` to finish. One CLI run uses one in-memory session.
+Use `--trace` to see tool results and per-call usage. Repeat `--say` to replay multiple turns
+in a single session, for example:
 
-## Before you build on it
+```powershell
+.\.venv\Scripts\python.exe -m cli --trace --say "Find a PG16 cable gland" --say "The brass one" --say "Add three" --say "Add two more" --say "Show my shortlist"
+```
 
-This is a real catalog export and it is supplied as-is. **Treat
-`CatalogService` the way you would treat a third-party API you did not write
-and cannot patch:** verify that it does what its signature says before you build
-a feature on top of it, and say in your write-up what you verified and how.
+## Offline verification
 
-Do not edit `data/products.json` or `catalog/service.py`. If something in either
-one looks wrong to you, that is a finding — put it in the write-up.
+```powershell
+python -m eval.run_search
+.\.venv\Scripts\python.exe -m unittest discover -s tests
+.\.venv\Scripts\python.exe -m tests.replay_demos
+```
 
-## Requirements
+The evaluation emits backend probes, per-query outcomes, and failure lists.
 
-Python 3.10+. The data layer itself has no third-party dependencies; add
-whatever your agent needs to your own `requirements.txt`.
+| Evaluation set | Keyword baseline | Hybrid A | Hybrid B | Hybrid C (default) |
+|---|---:|---:|---:|---:|
+| Supplied queries | 10/20 | 13/20 | 13/20 | 20/20 |
+| Supplemental checks | — | 6/9 | — | 9/9 |
+
+Fourteen automated tests passed with 90% statement coverage across the Agent, CLI,
+tools, state and search services. The live transcripts use `gpt-6-luna`. The supplied
+queries informed the search design, and the supplemental checks were written during development.
+The tests use the real agent graph with a deterministic model double and need no API key.
+See the verified live [clarification](demos/live-clarification.md), [shortlist](demos/live-shortlist.md), and [error recovery](demos/live-error.md) transcripts.
+For offline replays, see [clarification](demos/clarification.md), [shortlist](demos/shortlist.md), and
+[error recovery](demos/error.md) for generated offline transcripts. The live CLI uses OpenAI
+for intent and replies. See [write-up](WRITEUP.md) for scoring and implementation evidence.
+
+## Source layout
+
+- `agent.py` and `cli.py` compose the agent, track model usage and run a session.
+- `state.py` defines session state and the shortlist reducer.
+- `tools.py` implements the four catalog tools.
+- `services/search.py` implements the local ranker over the public catalog interface.
+- `eval/run_search.py` runs the four ranking configurations and backend probes.

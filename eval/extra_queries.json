@@ -1,0 +1,38 @@
+[
+  {
+    "query": "40 amp earth leakage breaker",
+    "expected_id": "P-0026"
+  },
+  {
+    "query": "ventilated construction helmet",
+    "expected_id": "P-0049"
+  },
+  {
+    "query": "penetrating oil for seized bolts",
+    "expected_id": "P-0055"
+  },
+  {
+    "query": "single use protective gloves",
+    "expected_id": "P-0050"
+  },
+  {
+    "query": "hi-vis reflective vest",
+    "expected_id": "P-0052"
+  },
+  {
+    "query": "voltage spike protection for a breaker panel",
+    "expected_id": "P-0029"
+  },
+  {
+    "query": "concrete sleeve anchor 10 x 100",
+    "expected_id": "P-0007"
+  },
+  {
+    "query": "36 watt neutral white LED panel",
+    "expected_id": "P-0033"
+  },
+  {
+    "query": "rotary brush for suede shoes",
+    "expected_id": null
+  }
+]
